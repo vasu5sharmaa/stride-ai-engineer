@@ -32,7 +32,7 @@ function layoutLesson(){
  const bottom=$('#focusBottom')
  bottom.hidden=!on
  if(!on)return
- if(k===6)$('#reviewGoals').innerHTML=`<h2>Lesson check</h2><p>Complete all three goals to unlock the next topic.</p>${steps(id).map((done,j)=>`<button class=item onclick="positionAt(${j+3})">${check(done)}<span>${stages[j+3]}</span><small>${done?'Done':'Continue'}</small></button>`).join('')}<br>`
+ if(k===6)$('#reviewGoals').innerHTML=`<h2>Lesson check</h2><p>Complete all three goals to mark this lesson done. Switch topics anytime.</p>${steps(id).map((done,j)=>`<button class=item onclick="positionAt(${j+3})">${check(done)}<span>${stages[j+3]}</span><small>${done?'Done':'Continue'}</small></button>`).join('')}<br>`
  bottom.innerHTML=`<div class="row wrap">${k?btn('Previous','positionAt('+(k-1)+')'):btn('Save & exit','go(0)')}${k<6?btn((k===1?'Continue':'Next')+' · '+stages[k+1],'positionAt('+(k+1)+')','primary'):btn('Save & exit','go(0)')}</div><p class=gap><small>Resume at ${stages[k]} · ${k===1?'Video is optional.':'Your place is saved in this browser.'}</small></p>`
  updateStudyClock()
 }
@@ -61,7 +61,7 @@ function studyStats(today=localDay()){
  const counts=Array(14).fill(0),scores=[]
  for(const [k,w] of Object.entries(s.work)){
  let j=w.finishedDay-today+13
- if(+k<s.next&&Number.isInteger(w.finishedDay)&&j>=0&&j<14)counts[j]++
+ if(completed(+k)&&Number.isInteger(w.finishedDay)&&j>=0&&j<14)counts[j]++
  if(Array.isArray(w.attempts))for(let a of w.attempts)if(a?.day>today-7&&a.day<=today&&Number.isFinite(a.first))scores.push(a)
  }
  const sum=a=>a.reduce((n,x)=>n+x,0),avg=key=>Math.round(sum(scores.map(a=>+a[key]||0))/scores.length)
@@ -72,7 +72,7 @@ function progressReview(){
  const weak=new Map()
  for(let [key,m] of mistakes()){
  const i=key.startsWith('d')?Number(key.slice(1)):Number(m.day)-1
- if(!days[i]||i>s.next)continue
+ if(!days[i])continue
  weak.set(i,(weak.get(i)||0)+(+m.count||1))
  }
  const list=[...weak].sort((a,b)=>b[1]-a[1])

@@ -20,9 +20,9 @@ function videoBox(i){
  return `<section class="card clip"><div class="row wrap"><span class="over">Hindi / Hinglish · ${related[i+1]?'Related lesson':time?'Chapter':'Video'}</span>${btn('Video list','videoList('+i+')','link')}</div><h2 class=gap>${esc(related[i+1]||days[i].name)}</h2><p>${esc(author)}${time?' · Starts at '+time:''}</p>
  <div class="flex wrap gap">${watchLink(i)}${time?watchLink(i,true):''}</div>
  ${hint?'<p>'+esc(hint)+'</p>':''}
- <label><input type=checkbox onchange="work(${i}).watched=this.checked;save()" ${w.watched?'checked':''}>Watched for this lesson</label><small>Optional · Opens YouTube in a new tab. Marking a video won’t unlock a lesson.</small></section>`
+ <label><input type=checkbox onchange="work(${i}).watched=this.checked;save()" ${w.watched?'checked':''}>Watched for this lesson</label><small>Optional · Opens YouTube in a new tab. Watching a video is optional.</small></section>`
 }
 function videoList(i=curr()){
- let p=phases[days[i].p],available=p.list.filter(k=>k<=s.next)
- pop('Hindi videos',`<p>${esc(p.name)} · ${available.filter(k=>work(k).watched).length} watched of ${available.length} unlocked</p><p>Har topic ke saath ek video ya chapter khulega. Future lessons remain locked.</p>${available.slice().reverse().map(k=>`<div class="item wrap"><div style="flex:1;min-width:135px"><small>Day ${k+1} ${work(k).watched?'· Watched':''}</small><b>${esc(days[k].name)}</b><small>${esc(videos[k][1])}${related[k+1]?' · Related':''}</small></div>${watchLink(k)}</div>`).join('')}`)
+ let p=phases[days[i].p],available=p.list
+ pop('Hindi videos',`<p>${esc(p.name)} · ${available.filter(k=>work(k).watched).length} watched of ${available.length} videos</p><p>Kisi bhi topic ka video dekh sakte ho.</p>${available.map(k=>`<div class="item wrap"><div style="flex:1;min-width:135px"><small>Day ${k+1} ${work(k).watched?'· Watched':''}</small><b>${esc(days[k].name)}</b><small>${esc(videos[k][1])}${related[k+1]?' · Related':''}</small></div>${watchLink(k)}</div>`).join('')}`)
 }

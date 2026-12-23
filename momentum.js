@@ -10,12 +10,12 @@ function streak(today=localDay()){
  return {current:prev>=today-1?count:0,best,active:prev===today}
 }
 function steps(i){
- const w=work(i),done=i<s.next
+ const w=work(i),done=completed(i)
  return [done||!!(w.code.trim()&&w.practice?.[0]&&w.practice?.[1]&&w.practice.filter(Boolean).length>=4&&(i>=25||w.tested||w.external)),done||w.score>=80,done||!!(w.speech.trim()&&w.talk?.filter(Boolean).length>=4)]
 }
 function xp(){
- const w=s.work[s.next]
- return 100*s.next+(w?.practiceAward?30:0)+(w?.score>=80?30:0)+15*(Array.isArray(s.challengeDays)?new Set(s.challengeDays.filter(Number.isInteger)).size:0)
+ const partial=days.reduce((n,{i})=>{const w=s.work[i];return n+(completed(i)?0:(w?.practiceAward?30:0)+(w?.score>=80?30:0))},0)
+ return 100*s.next+partial+15*(Array.isArray(s.challengeDays)?new Set(s.challengeDays.filter(Number.isInteger)).size:0)
 }
 function recordDay(){
  s.activeDays=[...new Set([...historyDays(),localDay()])]
@@ -27,18 +27,18 @@ function toast(msg){
 function syncSteps(i){
  if(page!==4||i!==id)return
  let w=work(i)
- if(i===s.next&&steps(i)[0]&&!w.practiceAward){
+ if(!completed(i)&&steps(i)[0]&&!w.practiceAward){
  w.practiceAward=true;recordDay();save();toast('Practice complete · +30 XP')
  }
  let el=$('#stepStrip');if(el)el.innerHTML=stepStrip(i);if(guided()&&$('#focusTop small'))$('#focusTop small').textContent=steps(i).filter(Boolean).length+'/3 goals · '+xp()+' XP'
 }
 function stepStrip(i){
  const flags=steps(i),n=flags.filter(Boolean).length
- return `<div class="row wrap"><b>${i<s.next?'Completed':n===3?'Ready to finish':n+' of 3 goals'}</b><span class=tag>${xp()} XP</span></div><div class=ladder>${['Practice','Quiz','Interview'].map((l,k)=>btn((flags[k]?'✓ ':'')+l,'jump('+(k+3)+')',flags[k]?'reached':'')).join('')}</div>${n===3&&i===s.next?btn(i===185?'Finish program':'Complete lesson','finish()','primary gap'):''}`
+ return `<div class="row wrap"><b>${completed(i)?'Completed':n===3?'Ready to finish':n+' of 3 goals'}</b><span class=tag>${xp()} XP</span></div><div class=ladder>${['Practice','Quiz','Interview'].map((l,k)=>btn((flags[k]?'✓ ':'')+l,'jump('+(k+3)+')',flags[k]?'reached':'')).join('')}</div>${n===3&&!completed(i)?btn(s.next===days.length-1?'Finish program':'Complete lesson','finish()','primary gap'):''}`
 }
 function nextStep(i){
  const k=steps(i).indexOf(false)
- if(i<s.next)return ['Review lesson',2]
+ if(completed(i))return ['Review lesson',2]
  if(k===-1)return ['Finish lesson',6]
  if(k===0&&!work(i).code.trim()&&!work(i).notes.trim()&&!work(i).watched)return ['Start with the concept',2]
  return [['Continue practice',3],['Take the quiz',4],['Practise your answer',5]][k]
@@ -55,9 +55,9 @@ function momentum(){
  <div><b>${wonToday()?'Daily challenge complete':'Got two minutes?'}</b><p>${wonToday()?'15 XP earned today.':'3 questions · Earn 15 XP'}</p>${btn(wonToday()?nextStep(curr())[0]:'Quick challenge',wonToday()?'resumeStep()':'startQuick()','primary gap')}</div>${weekCard()}</section>`
 }
 function rewards(){
- const p=phases[days[curr()].p],left=p.first+p.list.length-s.next
- const badges=[['First lesson',s.next,1],['Three days in a row',streak().best,3],['Seven days in a row',streak().best,7],['Python graduate',s.next,25],['Halfway there',s.next,93],['AI program complete',s.next,186]]
- pop('Your achievements',`<div class="flex gap">${emblem()}<h2>${xp()} XP · ${s.next} lessons</h2></div><p>${left?left+' lessons left in '+p.name:'All 12 phases complete.'}</p>${palette()}${badges.map(([label,n,total])=>`<div class=item>${check(n>=total)}<span>${label}</span><small>${Math.min(n,total)}/${total}</small></div>`).join('')}<details><summary>How points and streaks work</summary><p>Practice +30, qualifying quiz +30, finish after interview +40. Each counts once per lesson. Completed lessons already count for 100 XP each. Every 500 XP adds a level.</p><p>Earn XP or complete a scheduled review to count today. The daily challenge gives 15 XP once per local day. Streak history starts with this update. Missing a day resets the streak, but you keep your XP, highest streak and lessons.</p></details>`)
+ const p=phases[days[curr()].p],left=p.list.length-phaseCount(p)
+ const badges=[['First lesson',s.next,1],['Three days in a row',streak().best,3],['Seven days in a row',streak().best,7],['Python graduate',phaseCount(phases[0]),25],['Halfway there',s.next,93],['AI program complete',s.next,186]]
+ pop('Your achievements',`<div class="flex gap">${emblem()}<h2>${xp()} XP · ${s.next} lessons</h2></div><p>${left?left+' lessons left in '+p.name:'Current phase complete.'}</p>${palette()}${badges.map(([label,n,total])=>`<div class=item>${check(n>=total)}<span>${label}</span><small>${Math.min(n,total)}/${total}</small></div>`).join('')}<details><summary>How points and streaks work</summary><p>Practice +30, qualifying quiz +30, finish after interview +40. Each counts once per lesson. Completed lessons already count for 100 XP each. Every 500 XP adds a level.</p><p>Earn XP or complete a scheduled review to count today. The daily challenge gives 15 XP once per local day. Streak history starts with this update. Missing a day resets the streak, but you keep your XP, highest streak and lessons.</p></details>`)
 }
 let quick
 function startQuick(){
@@ -81,6 +81,6 @@ function answerQuick(j,b){
  pop('3 out of 3 · +15 XP',`<div class=win>${emblem()}<h2>Shabash!</h2><p>Warm-up ho gaya. Ab ${esc(days[curr()].name)} pe focus karte hain.</p></div>${btn(nextStep(curr())[0],'modal.close();resumeStep()','primary wide gap')}${btn('Back to dashboard','modal.close()','light wide gap')}`)
 }
 function celebrate(i){
- const phase=phases[days[i].p],complete=s.next===days.length,phaseDone=s.next===phase.first+phase.list.length
- pop(complete?'186 lessons complete!':phaseDone?'Phase complete!':'Lesson '+(i+1)+' complete!',`<div class=win>${emblem()}<h2>${esc(phaseDone?phase.name:days[i].name)}</h2><p>+40 XP · 100 XP for this lesson</p><p>Best quiz ${work(i).score}% · ${streak().current} day streak</p>${bar(s.next-phase.first,phase.list.length)}<b>${s.next-phase.first} of ${phase.list.length} lessons in this phase</b></div>${weeklyWin()}${unlockCard()}${complete?btn('View achievements','rewards()','primary wide gap'):'<p>Up next · '+esc(days[curr()].name)+'</p>'+btn('Start next lesson','modal.close();go(4)','primary wide gap')}${btn('Take a break','modal.close()','light wide gap')}`)
+ const phase=phases[days[i].p],complete=s.next===days.length,phaseDone=phaseCount(phase)===phase.list.length
+ pop(complete?'186 lessons complete!':phaseDone?'Phase complete!':'Lesson '+(i+1)+' complete!',`<div class=win>${emblem()}<h2>${esc(phaseDone?phase.name:days[i].name)}</h2><p>+40 XP · 100 XP for this lesson</p><p>Best quiz ${work(i).score}% · ${streak().current} day streak</p>${bar(phaseCount(phase),phase.list.length)}<b>${phaseCount(phase)} of ${phase.list.length} lessons in this phase</b></div>${weeklyWin()}${unlockCard()}${complete?btn('View achievements','rewards()','primary wide gap'):'<p>Up next · '+esc(days[curr()].name)+'</p>'+btn('Start next lesson','modal.close();go(4)','primary wide gap')}${btn('Take a break','modal.close()','light wide gap')}`)
 }

@@ -74,18 +74,18 @@ function listSkills(j){
  if(items.length)promptSkill(items[0][2])
 }
 function promptSkill(p){
- let [name,,,q,hint]=guide[p],phase=phases[p],count=Math.max(0,Math.min(s.next-phase.first,phase.list.length))
+ let [name,,,q,hint]=guide[p],phase=phases[p],count=phaseCount(phase)
  $('#jdQuestion').innerHTML=`<section class=note><div class=over>${name} · ${count}/${phase.list.length} lessons</div><h3 class=gap>${q}</h3><details><summary>Answer guide</summary><p>${hint}</p></details></section>${p===2?btn('Try SQLite','openSQL()'):''}`
 }
 function trackMistakes(i,answers,form){
  const items=quizItems(i)
  s.misses??={}
  answers.forEach((v,k)=>{
- let {q,a}=items[k],key=i>=k?'d'+(i-k):'x'+(k-i-1)
+ let {q,a}=items[k],key=items[k].i!=null?'d'+items[k].i:'x'+(k-i-1)
  if(k===4&&capstone(i))key='case'+i
  if(v==='1'){delete s.misses[key];return}
  const options=[...form.querySelectorAll('[name=q'+k+']')].map(x=>x.nextSibling.textContent.trim())
- s.misses[key]={q,a,options,count:(+s.misses[key]?.count||0)+1,day:i+1,reason:k===4&&capstone(i)?capstone(i)[5]:items[k].concept||'Check the value and its Python type.'}
+ s.misses[key]={q,a,options,count:(+s.misses[key]?.count||0)+1,day:(items[k].i??i)+1,reason:k===4&&capstone(i)?capstone(i)[5]:items[k].concept||'Check the value and its Python type.'}
  })
  save()
 }

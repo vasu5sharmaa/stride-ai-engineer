@@ -22,7 +22,7 @@ function unlockCard(){
 const stamp=n=>new Date(n*86400000).toLocaleDateString('en-IN',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'})
 function weekInfo(today=localDay()){
  const monday=today-((today+3)%7+7)%7
- const dates=Object.entries(s.work).filter(([i,w])=>Number(i)<s.next&&Number.isInteger(w.finishedDay)&&w.finishedDay<=today).map(([,w])=>w.finishedDay)
+ const dates=Object.entries(s.work).filter(([i,w])=>completed(Number(i))&&Number.isInteger(w.finishedDay)&&w.finishedDay<=today).map(([,w])=>w.finishedDay)
  return {monday,count:dates.filter(n=>n>=monday).length,rolling:dates.filter(n=>n>today-7).length}
 }
 function goal(){return Number.isInteger(s.weekly)&&s.weekly>0&&s.weekly<=21?s.weekly:7}
@@ -47,7 +47,7 @@ function planWeek(){
  projectPace()
 }
 function projectPace(){
- const n=Number($('#pace').value),info=weekInfo(),left=days.length-s.next,phase=phases[days[curr()].p],remaining=phase.first+phase.list.length-s.next
+ const n=Number($('#pace').value),info=weekInfo(),left=days.length-s.next,phase=phases[days[curr()].p],remaining=phase.list.length-phaseCount(phase)
  $('#paceValue').textContent=n
  $('#forecast').innerHTML=`<b>${left} lessons remaining</b><p>At ${n} per week, ${phase.name} · ${deadline(n,remaining)}</p><p>Full program · ${deadline(n)}</p><p>Last 7 days · ${info.rolling} lessons${info.rolling&&localDay()-s.paceStart>=6?' · At that pace, finish by '+deadline(info.rolling):''}</p><small>Estimates assume a steady pace. Take extra time for difficult topics.</small>`
 }
@@ -84,8 +84,8 @@ function pythonWarmup(i,day){
 function challengeSet(i,day=localDay()){
  if(i<=12)return pythonWarmup(i,day)
  const phase=phases[days[i].p]
- const earlier=phase.list.filter(k=>k<i)
- const review=mixed([...new Set([...earlier.slice(-6),...Array.from({length:Math.min(i,5)},(_,j)=>i-j-1)])])
+ const earlier=phase.list.filter(k=>k!==i&&completed(k))
+ const review=mixed([...new Set([...earlier.slice(-6),...phase.list.filter(k=>k!==i)])])
  return [i,...review.slice(0,2)].map(k=>{
  if(k<13)return pythonWarmup(k,day+k)[0]
  let d=days[k],group=phases[d.p].list.map(j=>days[j])

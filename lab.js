@@ -76,7 +76,7 @@ function challenges(i){
  let w=work(i)
  return `<div class="note"><b>Active recall</b><p>${esc(days[i].q.replaceAll('~','\n'))}</p><details><summary>Think first, then reveal</summary><b>${esc(days[i].a)}</b></details></div>`
 }
-function due(){return days.filter(d=>d.i<s.next&&(s.work[d.i]?.due??0)<=Date.now())}
+function due(){return days.filter(d=>completed(d.i)&&(s.work[d.i]?.due??0)<=Date.now())}
 function reviewCard(){
  let a=due()
  return a.length?`<section class=card><div class=over>Spaced review</div><h2 class=gap>${a.length} topic${a.length>1?'s':''} due</h2><p>${esc(a[0].name)}</p>${btn('Review one topic','recall()','primary gap')}</section>`:''
